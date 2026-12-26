@@ -66,6 +66,23 @@ private func step(_ id: String, _ line: String) -> Step {
     #expect(state.tasks.map(\.state) == ["queued", "active"])
 }
 
+@MainActor
+@Test func lateSummariesCannotRestoreClearedHistory() throws {
+    let state = onboardingState()
+    state.brainSession = "first"
+    state.taskUpdated(TaskUpdated(taskID: "1", state: "done", title: "Finished"))
+    state.taskUpdated(TaskUpdated(taskID: "2", state: "active", title: "Pending"))
+    try state.clearTaskHistory()
+    state.taskUpdated(TaskUpdated(taskID: "1", state: "done", title: "Finished", notes: ["Late summary"]))
+    state.taskUpdated(TaskUpdated(taskID: "2", state: "done", title: "Completed"))
+    #expect(state.tasks.map(\.title) == ["Completed"])
+
+    state.retireUnfinishedTasks()
+    state.brainSession = "second"
+    state.taskUpdated(TaskUpdated(taskID: "1", state: "active", title: "New request"))
+    #expect(state.tasks.map(\.title) == ["New request", "Completed"])
+}
+
 @Test func taskHistoryRetainsOnlyNewestFinishedRunsWithoutDroppingPendingRuns() {
     let start = Date(timeIntervalSince1970: 1000)
     var tasks = (1...200).map { number in

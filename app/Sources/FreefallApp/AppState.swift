@@ -487,6 +487,7 @@ final class AppState: ObservableObject {
     var confirmStarted: [String: Date] = [:]
     /// The brain session task and command ids belong to (set on connect).
     var brainSession: String?
+    private var clearedTaskRuns = Set<String>()
     /// Set once in init: see `saveHistory`.
     var persistsHistory = true
 
@@ -840,6 +841,11 @@ final class AppState: ObservableObject {
     func clearTaskHistory() throws {
         let pending = tasks.filter { $0.state == "active" || $0.state == "queued" }
         if persistsHistory { try HistoryStore.save(pending, session: brainSession) }
+        // A final summary can arrive after the brain has marked a task done.
+        let prefix = TaskBook.run(session: brainSession, task: "")
+        for task in tasks where task.state != "active" && task.state != "queued" {
+            if let run = task.run, run.hasPrefix(prefix) { clearedTaskRuns.insert(run) }
+        }
         tasks = pending
     }
 
@@ -849,6 +855,7 @@ final class AppState: ObservableObject {
     /// instead of showing as running forever (public #1445).
     func retireUnfinishedTasks() {
         brainSession = nil
+        clearedTaskRuns.removeAll()
         var changed = false
         for i in tasks.indices where tasks[i].state == "active" || tasks[i].state == "queued" {
             tasks[i].state = "stopped"
@@ -1819,13 +1826,15 @@ final class AppState: ObservableObject {
     // MARK: - Task bookkeeping
 
     func taskUpdated(_ t: TaskUpdated) {
-        TaskBook.update(t, session: brainSession, mode: effectiveMode.rawValue, in: &tasks)
+        if !clearedTaskRuns.contains(TaskBook.run(session: brainSession, task: t.task_id)) {
+            TaskBook.update(t, session: brainSession, mode: effectiveMode.rawValue, in: &tasks)
+            saveHistory()
+        }
         // Task ids restart with each brain session; this set is cleared on connect.
         if MemoryPolicy.remembers(t, memoryOn: companion.memoryEnabled, firstRun: forcedMode != nil),
            rememberedTaskIDs.insert(t.task_id).inserted {
             remember(task: t.title)
         }
-        saveHistory()
         demoProgress(t)
     }
 
