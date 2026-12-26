@@ -59,6 +59,11 @@ public final class BuddyModel: ObservableObject {
     }
 
     public struct Confirm: Equatable {
+        static func announcement(summary: String, seconds: Int) -> String {
+            let unit = seconds == 1 ? "second" : "seconds"
+            return "\(summary)? Cancels in \(seconds) \(unit) unless you approve."
+        }
+
         public var id: String
         public var summary: String
         public var total: Double
@@ -274,7 +279,7 @@ public final class BuddyModel: ObservableObject {
     public func requestConfirm(id: String, summary: String, countdown: Double) {
         confirm = Confirm(id: id, summary: summary, total: max(1, countdown), start: clock())
         set(state: .waiting, text: "Waiting for you")
-        Announcer.shared.announce("Freefall wants to \(summary.lowercased()) in \(Int(countdown)) seconds", high: true)
+        Announcer.shared.announce(Confirm.announcement(summary: summary, seconds: Int(max(1, countdown).rounded(.up))), high: true)
     }
 
     /// A "no" always counts, at once. A "yes" counts only from the user:

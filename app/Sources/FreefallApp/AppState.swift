@@ -190,9 +190,8 @@ final class AppState: ObservableObject {
     }
     var pickingFirstModel = false
     @Published var driveConsent: Bool { didSet { defaults.set(driveConsent, forKey: "driveConsent"); if !driveConsent && mode == .drive { mode = .background } } }
-    /// Ask before sending, deleting, paying or entering credentials (default
-    /// on). Off: Freefall asks only before quitting an app or closing a window
-    /// or tab. Sent to the brain in session.create.
+    /// Optional confirmations for sends and deletes. The brain enforces
+    /// mandatory confirmations independently of this setting.
     @Published var confirmRisky: Bool { didSet { defaults.set(confirmRisky, forKey: "confirmRisky"); captureChanged(oldValue != confirmRisky) } }
     @Published var countdown: Int {
         didSet {

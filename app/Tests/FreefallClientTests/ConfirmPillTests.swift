@@ -64,6 +64,11 @@ import FreefallCore
         }
     }
 
+    @Test func announcementExplainsThatSilenceCancels() {
+        #expect(BuddyModel.Confirm.announcement(summary: "Send to Jo", seconds: 3) == "Send to Jo? Cancels in 3 seconds unless you approve.")
+        #expect(BuddyModel.Confirm.announcement(summary: "Pay", seconds: 1).contains("1 second unless"))
+    }
+
     @Test func everyApprovalIsLoggedWithItsSource() {
         for (source, words) in [(BuddyModel.ConfirmSource.click, "click"), (.key, "key"),
                                 (.accessibility, "accessibility action")] {

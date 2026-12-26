@@ -539,7 +539,7 @@ struct OnboardingView: View {
                 safetyRow(lead: Image(systemName: "hand.raised.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(OB.ink),
                           text: state.confirmRisky
                             ? "It asks first before sends, deletes, purchases, payments and passwords."
-                            : "Asking first is off. Turn it on in Settings > Safety.")
+                            : "It still asks before logins, signatures and payments. Enable send and delete prompts in Settings > Safety.")
             }
             VStack(spacing: 10) {
                 OBSwitch(title: "Open Freefall at login", detail: launchNote,
