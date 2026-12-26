@@ -31,7 +31,12 @@ wait_for_brain() {
       exit 1
     fi
     if [ "$i" -gt 100 ]; then
-      echo "Timed out waiting for 127.0.0.1:8765. Check the freefall brain output and retry after 'brain listening'." >&2
+      echo "Timed out waiting for 127.0.0.1:8765." >&2
+      if [ -n "$BRAIN" ]; then
+        echo "Stopping the brain Freefall started. Check the output above and relaunch Freefall." >&2
+      else
+        echo "Check the freefall brain output and retry after 'brain listening'." >&2
+      fi
       exit 1
     fi
     sleep 0.1

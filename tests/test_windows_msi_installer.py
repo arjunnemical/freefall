@@ -314,8 +314,10 @@ def test_the_launcher_stops_when_the_client_fails_and_never_says_ready(tmp_path)
     # starts is waited for, through a crash on a retry; 61 probes then stop.
     code, out, probes, started = run([0], brain=False, python=False)
     assert code == 0 and connected in out and "TASK-PROMPT" in out and probes == 1 and not started
+    assert "stop it where you started it" in out and "close that window" not in out
     code, out, probes, started = run([1, -1073741819])
     assert code == 0 and connected in out and probes == 3 and started
+    assert "close that window" in out and "stop it where you started it" not in out
     code, out, probes, started = run([], default=1)
     assert code == 1 and "within a minute" in out and connected not in out and probes == 61 and started
 

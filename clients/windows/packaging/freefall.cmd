@@ -95,7 +95,11 @@ exit /b 1
 
 :ready
 echo Connected to the Freefall brain. Esc twice stops a task.
-echo The brain keeps running in its own window; close that window to stop it.
+if defined FREEFALL_OWNER_BRAIN (
+    echo The brain keeps running in its own window; close that window to stop it.
+) else (
+    echo Using an existing brain; stop it where you started it.
+)
 echo.
 
 :ask

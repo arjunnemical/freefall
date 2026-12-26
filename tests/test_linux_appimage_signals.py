@@ -86,6 +86,22 @@ def test_apprun_stops_its_children_on_signal(appdir, signum, startup):
         process.wait(timeout=5)
 
 
+def test_timeout_after_automatic_start_tells_user_to_relaunch(appdir):
+    # Skip the delays while still probing the simulated brain.
+    sleep = appdir / "sleep"
+    sleep.write_text("#!/bin/sh\nexit 0\n")
+    sleep.chmod(0o755)
+    result = subprocess.run(
+        [appdir / "AppRun"],
+        env={**os.environ, "TEST_APPDIR": str(appdir), "TEST_STARTUP": "1", "PATH": f"{appdir}:{os.environ['PATH']}"},
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert result.returncode == 1 and (appdir / "brain.stopped").exists()
+    assert "relaunch" in result.stderr and "brain listening" not in result.stderr
+
+
 def test_apprun_preserves_client_input_and_exit_status(appdir):
     result = subprocess.run(
         [appdir / "AppRun"],
