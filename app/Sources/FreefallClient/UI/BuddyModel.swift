@@ -228,6 +228,7 @@ public final class BuddyModel: ObservableObject {
     /// Who answered the confirmation pill; logged with every approval.
     public enum ConfirmSource: String, Sendable {
         case click, key
+        case focusedKey = "focused keyboard approval"
         case accessibility = "accessibility action"
         case program  // Freefall itself: a time-out, a state change, a demo
     }
@@ -275,6 +276,15 @@ public final class BuddyModel: ObservableObject {
         confirm = Confirm(id: id, summary: summary, total: max(1, countdown), start: clock())
         set(state: .waiting, text: "Waiting for you")
         Announcer.shared.announce("Freefall wants to \(summary.lowercased()) in \(Int(countdown)) seconds", high: true)
+    }
+
+    /// The command box requires deliberate keyboard focus instead of hover.
+    /// Bind the focus interval to this request so a replacement cannot inherit it.
+    public func approveFromKeyboard(id: String, focusedSince: Double) {
+        guard let c = confirm, c.id == id, focusedSince >= c.start else { return }
+        let now = clock()
+        guard now - focusedSince >= Self.pointerRest, c.remaining(at: now) > 0 else { return }
+        answerConfirm(true, source: .focusedKey)
     }
 
     /// A "no" always counts, at once. A "yes" counts only from the user:

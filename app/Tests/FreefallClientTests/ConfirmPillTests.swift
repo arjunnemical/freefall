@@ -80,6 +80,27 @@ import FreefallCore
         #expect(b.log.isEmpty)
     }
 
+    @Test func keyboardFocusMustBeDeliberateAndBelongToThisPrompt() {
+        let (m, b) = model()
+        b.t = 102
+        m.approveFromKeyboard(id: "previous", focusedSince: 100)
+        m.approveFromKeyboard(id: "c1", focusedSince: 99)
+        m.approveFromKeyboard(id: "c1", focusedSince: 101.9)
+        b.injected = "Freefall was posting input"
+        m.approveFromKeyboard(id: "c1", focusedSince: 101)
+        #expect(b.answers.isEmpty)
+        b.injected = nil
+        m.approveFromKeyboard(id: "c1", focusedSince: 101)
+        #expect(b.answers.count == 1 && b.answers[0] == ("c1", true))
+    }
+
+    @Test func keyboardFocusCannotApproveAnExpiredPrompt() {
+        let (m, b) = model()
+        b.t = 111
+        m.approveFromKeyboard(id: "c1", focusedSince: 101)
+        #expect(b.answers.isEmpty)
+    }
+
     // MARK: The pointer rests on the pill before a click counts
 
     /// #366 on FixtureApp: the pill stops just below the pointer, and a
