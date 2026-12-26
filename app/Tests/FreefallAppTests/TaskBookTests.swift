@@ -56,6 +56,33 @@ private func step(_ id: String, _ line: String) -> Step {
     #expect(tasks.count == 1 && tasks[0].id == "2" && tasks[0].run == nil && tasks[0].steps.count == 1)
 }
 
+@MainActor
+@Test func clearingTaskHistoryKeepsPendingWork() throws {
+    let state = onboardingState()
+    for status in ["done", "stopped", "active", "queued"] {
+        TaskBook.update(TaskUpdated(taskID: status, state: status, title: status), session: "s", mode: "guide", in: &state.tasks)
+    }
+    try state.clearTaskHistory()
+    #expect(state.tasks.map(\.state) == ["queued", "active"])
+}
+
+@MainActor
+@Test func lateSummariesCannotRestoreClearedHistory() throws {
+    let state = onboardingState()
+    state.brainSession = "first"
+    state.taskUpdated(TaskUpdated(taskID: "1", state: "done", title: "Finished"))
+    state.taskUpdated(TaskUpdated(taskID: "2", state: "active", title: "Pending"))
+    try state.clearTaskHistory()
+    state.taskUpdated(TaskUpdated(taskID: "1", state: "done", title: "Finished", notes: ["Late summary"]))
+    state.taskUpdated(TaskUpdated(taskID: "2", state: "done", title: "Completed"))
+    #expect(state.tasks.map(\.title) == ["Completed"])
+
+    state.retireUnfinishedTasks()
+    state.brainSession = "second"
+    state.taskUpdated(TaskUpdated(taskID: "1", state: "active", title: "New request"))
+    #expect(state.tasks.map(\.title) == ["New request", "Completed"])
+}
+
 @Test func taskHistoryRetainsOnlyNewestFinishedRunsWithoutDroppingPendingRuns() {
     let start = Date(timeIntervalSince1970: 1000)
     var tasks = (1...200).map { number in
