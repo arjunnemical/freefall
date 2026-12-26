@@ -271,7 +271,7 @@ struct OBSwitch: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .obControl(title, hint: hint, value: isOn ? "On" : "Off")
+        .obControl(detail.map { "\(title). \($0)" } ?? title, hint: hint, value: isOn ? "On" : "Off")
         .accessibilityAddTraits(.isButton)
     }
 }

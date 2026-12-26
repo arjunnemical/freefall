@@ -88,7 +88,7 @@ let expectedLabels: [OnboardingStep: [String]] = [
              "Cloud speech to text", "Skip", "Continue"],
     .practice: ["Practice, optional", "Try it safely", "Show me", "Practice: ", "on your screen", "Mode: Background",
                 "Mode: Guide", "Press Escape twice to stop everything", "asks first", "to open Freefall from any app",
-                "Open Freefall at login", "Remember my recent tasks", "Back", "Done"],
+                "Open Freefall at login", "Remember my recent tasks", "Your model receives a short summary with each request", "Back", "Done"],
 ]
 
 /// Freefall does not speak back in this version: no output-voice control on the Voice step.
@@ -123,7 +123,9 @@ let expectedLabels: [OnboardingStep: [String]] = [
 @Test func skipIsNeverOfferedOnTheDisclosureOrPermissions() async {
     let state = onboardingState()
     for step in OnboardingStep.allCases {
-        let offersSkip = await spoken(step, state).contains { $0.control && $0.label == "Skip" }
+        let skip = await spoken(step, state).first { $0.control && $0.label == "Skip" }
+        let offersSkip = skip != nil
+        if let skip { #expect(skip.hint?.contains("Keeps your current choices") == true) }
         #expect(offersSkip == OnboardingFlow.walked(to: step).canSkip, "\(step.name)")
         if step == .share || step == .permissions { #expect(!offersSkip, "\(step.name) offers Skip") }
     }

@@ -56,6 +56,16 @@ private func step(_ id: String, _ line: String) -> Step {
     #expect(tasks.count == 1 && tasks[0].id == "2" && tasks[0].run == nil && tasks[0].steps.count == 1)
 }
 
+@MainActor
+@Test func clearingTaskHistoryKeepsPendingWork() throws {
+    let state = onboardingState()
+    for status in ["done", "stopped", "active", "queued"] {
+        TaskBook.update(TaskUpdated(taskID: status, state: status, title: status), session: "s", mode: "guide", in: &state.tasks)
+    }
+    try state.clearTaskHistory()
+    #expect(state.tasks.map(\.state) == ["queued", "active"])
+}
+
 @Test func taskHistoryRetainsOnlyNewestFinishedRunsWithoutDroppingPendingRuns() {
     let start = Date(timeIntervalSince1970: 1000)
     var tasks = (1...200).map { number in

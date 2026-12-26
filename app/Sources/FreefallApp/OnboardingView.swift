@@ -277,8 +277,8 @@ struct OnboardingView: View {
     }
 
     var skipHint: String {
-        if let target = flow.skipTarget(facts) { return "Keeps the defaults and goes to \(target.name)" }
-        return "Keeps the defaults and finishes setup"
+        if let target = flow.skipTarget(facts) { return "Keeps your current choices and goes to \(target.name)" }
+        return "Keeps your current choices and finishes setup"
     }
 
     var footerNote: String? {
@@ -548,7 +548,7 @@ struct OnboardingView: View {
                              launchAtLogin = state.loginItem.isOn
                              launchNote = state.loginItem.note
                          }), hint: "Starts Freefall when you log in")
-                OBSwitch(title: "Remember my recent tasks", detail: "Kept on this Mac. A short summary goes with each request.",
+                OBSwitch(title: "Remember my recent tasks", detail: "Stored on this Mac. Your model receives a short summary with each request.",
                          isOn: $state.companion.memoryEnabled, hint: "Memory of your recent tasks and stated preferences")
             }
             .padding(12)

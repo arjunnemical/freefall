@@ -833,7 +833,14 @@ final class AppState: ObservableObject {
 
     /// Writes the task history file, for the app's own store only (`persistsHistory`).
     private func saveHistory() {
-        if persistsHistory { HistoryStore.save(tasks, session: brainSession) }
+        if persistsHistory { try? HistoryStore.save(tasks, session: brainSession) }
+    }
+
+    /// Commit the change to disk first so a failed write leaves History intact.
+    func clearTaskHistory() throws {
+        let pending = tasks.filter { $0.state == "active" || $0.state == "queued" }
+        if persistsHistory { try HistoryStore.save(pending, session: brainSession) }
+        tasks = pending
     }
 
     /// Tasks belong to one brain session and cannot resume on a new
@@ -1905,9 +1912,10 @@ enum HistoryStore {
         guard enabled, let d = try? Data(contentsOf: url) else { return [] }
         return (try? JSONDecoder().decode([TaskRecord].self, from: d)) ?? []
     }
-    static func save(_ t: [TaskRecord], session: String?) {
+    static func save(_ t: [TaskRecord], session: String?) throws {
         guard enabled else { return }
-        if let d = encoded(t, session: session) { try? d.write(to: url, options: .atomic) }
+        guard let d = encoded(t, session: session) else { throw CocoaError(.fileWriteUnknown) }
+        try d.write(to: url, options: .atomic)
     }
     /// The file's bytes: the kept records, each typed value only as its length.
     static func encoded(_ t: [TaskRecord], session: String?) -> Data? {

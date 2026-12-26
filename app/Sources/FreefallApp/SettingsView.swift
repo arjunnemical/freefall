@@ -485,6 +485,8 @@ struct SettingsView: View {
     }
 
     @ViewState var memoryContents = MemoryStore.Contents()
+    @ViewState private var confirmingHistoryClear = false
+    @ViewState private var historyClearFailed = false
 
     var memorySection: some View {
         Section(header: FormHeader("Memory")) {
@@ -510,6 +512,24 @@ struct SettingsView: View {
                 memoryContents = state.memory.load()
             }
             .disabled(memoryContents.isEmpty)
+            Text("Clearing memory removes remembered tasks and preferences. Task history is separate.")
+                .font(T.callout).foregroundStyle(P.ink2)
+            Button("Clear task history…", role: .destructive) { confirmingHistoryClear = true }
+                .disabled(!state.tasks.contains { $0.state != "active" && $0.state != "queued" })
+                .confirmationDialog("Clear task history on this Mac?", isPresented: $confirmingHistoryClear, titleVisibility: .visible) {
+                    Button("Clear task history", role: .destructive) {
+                        do { try state.clearTaskHistory() }
+                        catch { historyClearFailed = true }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("Permanently removes completed and stopped tasks from History and Recent. Active and queued tasks, memory, brain records and logs are kept.")
+                }
+                .alert("Couldn’t clear task history", isPresented: $historyClearFailed) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text("Check available disk space and write permissions, then try again.")
+                }
         }
         .onAppear { memoryContents = state.memory.load() }
     }
