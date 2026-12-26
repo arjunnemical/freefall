@@ -125,14 +125,16 @@ struct SettingsView: View {
         Section(header: FormHeader("Safety")) {
             Toggle(isOn: $state.confirmRisky) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Ask before sending, deleting, paying or entering a password")
-                    Text("Off: Freefall asks only before quitting an app or closing a window or tab.").font(T.callout).foregroundStyle(P.ink2)
+                    Text("Ask before sending or deleting")
+                    Text("Freefall always asks about logins, signatures, payments and shortcuts that quit an app or close a tab or window.")
+                        .font(T.callout).foregroundStyle(P.ink2)
                 }
             }
             Stepper(value: $state.countdown, in: 1...10) {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack { Text("Countdown"); Spacer(); Text("\(state.countdown) s").font(T.mono.monospacedDigit()).foregroundStyle(P.ink2) }
-                    Text("How long a confirmation waits. If you don't choose Now, Freefall does not do it.").font(T.callout).foregroundStyle(P.ink2)
+                    Text("The action is canceled when time runs out. Hover to pause the countdown.")
+                        .font(T.callout).foregroundStyle(P.ink2)
                 }
             }
             Toggle(isOn: $state.driveConsent) {
@@ -355,7 +357,7 @@ struct SettingsView: View {
                         state.companion.stop = s
                     }
                 }
-                LabeledContent("Confirm / cancel") { HStack { Keycap(text: "Return"); Keycap(text: "Esc") } }
+                LabeledContent("Cancel confirmation") { Keycap(text: "Esc") }
                 if let note = state.shortcutNote { Text(note).font(T.callout).foregroundStyle(P.cutaway) }
                 Text("Esc twice always stops everything and cannot be changed. Shortcuts macOS already uses (Spotlight, screenshots, app switching and others) are refused.")
                     .font(T.callout).foregroundStyle(P.ink2)
