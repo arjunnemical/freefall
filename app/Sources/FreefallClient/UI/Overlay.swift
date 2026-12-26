@@ -292,7 +292,7 @@ struct PillContent: View {
             case .confirm:
                 if let c = model.confirm {
                     ConfirmPill(summary: c.summary, remaining: c.remaining(at: time), total: c.total,
-                                hovering: c.hoverStart != nil, armed: c.armed(at: time),
+                                hovering: c.pauseStart != nil, armed: c.armed(at: time),
                                 onApprove: { model.answerConfirm(true, source: $0) },
                                 onCancel: { model.answerConfirm(false) })
                         // Every move, so a move Freefall posts restarts the rest Now needs.

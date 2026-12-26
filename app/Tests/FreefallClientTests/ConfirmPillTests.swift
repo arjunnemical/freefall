@@ -80,6 +80,47 @@ import FreefallCore
         #expect(b.log.isEmpty)
     }
 
+    @Test func keyboardFocusMustBeDeliberateAndBelongToThisPrompt() {
+        let (m, b) = model()
+        b.t = 101
+        m.approveFromKeyboard(id: "c1")
+        m.focusConfirmation(id: "c1", focused: true)
+        m.approveFromKeyboard(id: "c1")
+        b.t = 102
+        m.approveFromKeyboard(id: "previous")
+        b.injected = "Freefall was posting input"
+        m.approveFromKeyboard(id: "c1")
+        #expect(b.answers.isEmpty)
+        b.injected = nil
+        m.approveFromKeyboard(id: "c1")
+        #expect(b.answers.count == 1 && b.answers[0] == ("c1", true))
+    }
+
+    @Test func keyboardFocusCannotApproveAnExpiredPrompt() {
+        let (m, b) = model()
+        b.t = 111
+        m.focusConfirmation(id: "c1", focused: true)
+        b.t = 113
+        m.approveFromKeyboard(id: "c1")
+        #expect(b.answers.isEmpty)
+    }
+
+    @Test func focusAndHoverPauseOnceWithoutArmingAClick() {
+        let (m, b) = model()
+        b.t = 101
+        m.focusConfirmation(id: "c1", focused: true)
+        b.t = 102
+        #expect(!m.confirm!.armed(at: b.t))
+        m.hoverConfirm(true)
+        b.t = 103
+        m.focusConfirmation(id: "c1", focused: false)
+        m.approveFromKeyboard(id: "c1")
+        #expect(b.answers.isEmpty)
+        b.t = 104
+        m.hoverConfirm(false)
+        #expect(m.confirm!.remaining(at: 105) == 8)
+    }
+
     // MARK: The pointer rests on the pill before a click counts
 
     /// #366 on FixtureApp: the pill stops just below the pointer, and a

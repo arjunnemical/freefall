@@ -37,6 +37,7 @@ struct PopoverView: View {
                 modelOffer(offer).padding(.horizontal, 14).padding(.bottom, 10)
             }
             askField.padding(.horizontal, 14)
+            KeyboardConfirmation(model: state.overlay.model)
             talkHint.padding(.horizontal, 14).padding(.top, 6)
             if let note = state.talkMovedNote ?? state.shortcutNote {
                 shortcutNotice(note, dismissable: state.talkMovedNote != nil).padding(.horizontal, 14).padding(.top, 6)
@@ -391,5 +392,38 @@ struct PopoverView: View {
         let f = DateFormatter()
         f.dateFormat = "EEE"
         return f.string(from: d)
+    }
+}
+
+/// A local focus target, never a global shortcut or the default button.
+private struct KeyboardConfirmation: View {
+    @ObservedObject var model: BuddyModel
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        if let request = model.confirm {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(request.summary).font(T.headline)
+                Text("Tab here, wait one second, then press Space to approve.")
+                    .font(T.callout)
+            }
+            .padding(8)
+            .overlay(RoundedRectangle(cornerRadius: 6).stroke(focused ? P.canopy : P.hairline))
+            .padding(.horizontal, 14)
+            .padding(.top, 8)
+            .accessibilityElement(children: .combine)
+            .focusable()
+            .focused($focused)
+            .onChange(of: focused) { _, active in
+                model.focusConfirmation(id: request.id, focused: active)
+            }
+            .onDisappear { model.focusConfirmation(id: request.id, focused: false) }
+            .onKeyPress(keys: [.space], phases: .down) { key in
+                guard focused, key.modifiers.isEmpty else { return .ignored }
+                model.approveFromKeyboard(id: request.id)
+                return .handled
+            }
+            .id(request.id)
+        }
     }
 }
