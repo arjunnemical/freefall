@@ -359,6 +359,8 @@ If screen capture cannot start, the overlay says why. Check Screen Recording for
 
 In Drive and Dry-run, moving the mouse or typing can interrupt a request while the model is still planning. Use the confirmation prompt normally when Freefall asks for approval.
 
+For keyboard approval on Mac, open the Freefall command box and Tab to the pending request. Check the action, wait one second with it focused, then press Space. Focus pauses the local countdown. The brain still expires the request after one minute.
+
 In every mode, **Esc twice** within one second stops everything. Actions that need your confirmation show a countdown pill with Cancel and Now:
 
 <p align="center">

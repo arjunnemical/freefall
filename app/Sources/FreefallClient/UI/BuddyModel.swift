@@ -65,13 +65,25 @@ public final class BuddyModel: ObservableObject {
         public var start: Double
         public var pausedFor: Double = 0
         public var hoverStart: Double?
+        var keyboardFocusStart: Double?
+        var pauseStart: Double?
         /// When the user's pointer came to rest on the pill: set by a hover
         /// or move Freefall did not post, cleared when the pointer leaves or
         /// Freefall moves it. A click on Now needs `pointerRest` of it.
         public var restStart: Double?
         public func remaining(at time: Double) -> Double {
-            let paused = pausedFor + (hoverStart.map { time - $0 } ?? 0)
+            let paused = pausedFor + ((pauseStart ?? hoverStart).map { time - $0 } ?? 0)
             return max(0, total - (time - start - paused))
+        }
+
+        /// Overlapping hover and keyboard focus count as one pause.
+        mutating func updatePause(at time: Double) {
+            if hoverStart != nil || keyboardFocusStart != nil {
+                if pauseStart == nil { pauseStart = time }
+            } else if let start = pauseStart {
+                pausedFor += time - start
+                pauseStart = nil
+            }
         }
 
         /// Whether a click on Now would count at `time` (Freefall's own input
@@ -280,10 +292,18 @@ public final class BuddyModel: ObservableObject {
 
     /// The command box requires deliberate keyboard focus instead of hover.
     /// Bind the focus interval to this request so a replacement cannot inherit it.
-    public func approveFromKeyboard(id: String, focusedSince: Double) {
-        guard let c = confirm, c.id == id, focusedSince >= c.start else { return }
+    public func focusConfirmation(id: String, focused: Bool) {
+        guard var c = confirm, c.id == id else { return }
         let now = clock()
-        guard now - focusedSince >= Self.pointerRest, c.remaining(at: now) > 0 else { return }
+        guard c.remaining(at: now) > 0, focused == (c.keyboardFocusStart == nil) else { return }
+        c.keyboardFocusStart = focused ? now : nil
+        c.updatePause(at: now)
+        confirm = c
+    }
+
+    public func approveFromKeyboard(id: String) {
+        guard let c = confirm, c.id == id, let focusedSince = c.keyboardFocusStart,
+              clock() - focusedSince >= Self.approveSettle else { return }
         answerConfirm(true, source: .focusedKey)
     }
 
@@ -319,9 +339,10 @@ public final class BuddyModel: ObservableObject {
             if c.hoverStart == nil { c.hoverStart = t }
             if injectedReason() != nil { c.restStart = nil } else if c.restStart == nil { c.restStart = t }
         } else {
-            if let h = c.hoverStart { c.pausedFor += t - h; c.hoverStart = nil }
+            c.hoverStart = nil
             c.restStart = nil
         }
+        c.updatePause(at: t)
         if c != confirm { confirm = c }
     }
 

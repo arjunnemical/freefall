@@ -399,7 +399,6 @@ struct PopoverView: View {
 private struct KeyboardConfirmation: View {
     @ObservedObject var model: BuddyModel
     @FocusState private var focused: Bool
-    @ViewState private var focusedSince: Double?
 
     var body: some View {
         if let request = model.confirm {
@@ -416,11 +415,12 @@ private struct KeyboardConfirmation: View {
             .focusable()
             .focused($focused)
             .onChange(of: focused) { _, active in
-                focusedSince = active ? BuddyModel.now : nil
+                model.focusConfirmation(id: request.id, focused: active)
             }
-            .onKeyPress(.space, phases: .down) { key in
-                guard focused, let focusedSince, key.modifiers.isEmpty else { return .ignored }
-                model.approveFromKeyboard(id: request.id, focusedSince: focusedSince)
+            .onDisappear { model.focusConfirmation(id: request.id, focused: false) }
+            .onKeyPress(keys: [.space], phases: .down) { key in
+                guard focused, key.modifiers.isEmpty else { return .ignored }
+                model.approveFromKeyboard(id: request.id)
                 return .handled
             }
             .id(request.id)
