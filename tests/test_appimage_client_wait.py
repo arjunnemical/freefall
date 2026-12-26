@@ -61,6 +61,7 @@ def test_client_timeout_gives_recovery_without_starting_a_brain(launcher):
     result = subprocess.run([launcher, "client", "--fake"], capture_output=True, text=True, timeout=10)
     assert result.returncode == 1
     assert "127.0.0.1:8765" in result.stderr and "freefall brain" in result.stderr
+    assert "brain listening" in result.stderr
     assert not Path("client.args").exists() and not Path("started").exists()
 
 
